@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 export default {
   transpilePackages: ["@sp/core"],
+  distDir: "next-build", // not ".next": hidden folders can be dropped by the GitHub upload step
   serverExternalPackages: ["firebase-admin", "googleapis"],
   poweredByHeader: false,
   async headers() {
