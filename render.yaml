@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: social-poster-web
+    runtime: node
+    plan: starter
+    buildCommand: npm install --include=dev && npm run build:web
+    startCommand: npm run start:web
+    envVars:
+      - fromGroup: social-poster-env
+  - type: worker
+    name: social-poster-worker
+    runtime: node
+    plan: starter
+    buildCommand: npm install --include=dev
+    startCommand: npm run start:worker
+    envVars:
+      - fromGroup: social-poster-env
+envVarGroups:
+  - name: social-poster-env
+    envVars:
+      - key: NODE_VERSION
+        value: 20
