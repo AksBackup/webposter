@@ -12,7 +12,7 @@
     "start:web": "npm run start -w apps/web",
     "start:worker": "npm run start -w apps/worker",
     "start:all": "node scripts/start-all.mjs",
-    "build": "node scripts/check-public-env.mjs && npm run build:web",
+    "build": "npm run build:web",
     "start": "node scripts/start-azure.mjs"
   }
 }

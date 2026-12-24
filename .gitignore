@@ -1,9 +1,0 @@
-node_modules
-.next
-.env
-.env.local
-*.log
-next-build
-azure-settings.json
-sa.json
-*firebase-adminsdk*.json

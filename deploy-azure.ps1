@@ -41,9 +41,7 @@ if (-not $Update) {
   Invoke-Az acr create -g $rg -n $acr --sku Basic --admin-enabled true -o none
 }
 Write-Host "`n[2/6] Building the image in Azure (takes a few minutes)" -ForegroundColor Cyan
-$buildArgs = @()
-foreach ($k in $envs.Keys) { if ($k.StartsWith("NEXT_PUBLIC_")) { $buildArgs += @("--build-arg", "$k=$($envs[$k])") } }
-Invoke-Az acr build -r $acr -t $image @buildArgs .
+Invoke-Az acr build -r $acr -t $image .
 
 if (-not $Update) {
   Write-Host "`n[3/6] App Service plan and web app" -ForegroundColor Cyan

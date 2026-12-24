@@ -12,7 +12,7 @@ for (const line of readFileSync(".env", "utf8").split(/\r?\n/)) {
   if (!t || t.startsWith("#") || i < 0) continue;
   const name = t.slice(0, i).trim();
   let value = t.slice(i + 1).trim().replace(/^(["'])(.*)\1$/, "$2");
-  if (!value || name.startsWith("NEXT_PUBLIC_")) continue;
+  if (!value) continue;
   if (name.endsWith("_REDIRECT_URI")) value = base + new URL(value).pathname;
   out.push({ name, value, slotSetting: false });
 }
