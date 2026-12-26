@@ -41,6 +41,8 @@ export interface Post {
   scheduledAt: number;           // epoch ms
   status: PostStatus;
   attempts: number;
+  thumbnailFileId?: string;      // Drive file id of a custom thumbnail (YouTube only)
+  thumbnailError?: string;       // set if the video published but the thumbnail was rejected
   platformPostId?: string;
   publishedAt?: number;
   error?: string;

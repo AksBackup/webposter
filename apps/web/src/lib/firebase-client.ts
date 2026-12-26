@@ -1,16 +1,15 @@
 "use client";
 import { initializeApp, getApps } from "firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, type User, type Auth } from "firebase/auth";
-import type { FirebaseWebConfig } from "./firebase-config";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, type User } from "firebase/auth";
 
-declare global { interface Window { __FIREBASE_CONFIG__?: FirebaseWebConfig } }
+const app = getApps()[0] ?? initializeApp({
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+});
 
-// Firebase starts in the browser only. The config is put on window by app/layout.tsx.
-function createAuth(): Auth {
-  return getAuth(getApps()[0] ?? initializeApp(window.__FIREBASE_CONFIG__ ?? {}));
-}
-
-export const auth: Auth = typeof window === "undefined" ? (undefined as unknown as Auth) : createAuth();
+export const auth = getAuth(app);
 export const loginWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
 export const logout = () => signOut(auth);
 export const watchUser = (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb);

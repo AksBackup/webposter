@@ -21,6 +21,13 @@ export async function POST(req: NextRequest) {
   const video = await db().collection("videos").doc(b.videoId).get();
   if (!video.exists) return NextResponse.json({ error: "video not found" }, { status: 404 });
 
+  let thumbnailFileId = "";
+  if (b.thumbnailFileId) {
+    const thumb = await db().collection("thumbnails").doc(String(b.thumbnailFileId)).get();
+    if (!thumb.exists) return NextResponse.json({ error: "thumbnail not found, upload it again" }, { status: 400 });
+    thumbnailFileId = thumb.id;
+  }
+
   const stagger = Math.min(Math.max(Number(b.staggerMinutes) || 0, 0), 240);
   let offset = 0;
   const created: string[] = [];
@@ -39,6 +46,7 @@ export async function POST(req: NextRequest) {
       title: String(b.title).slice(0, 100), caption: String(b.caption ?? "").slice(0, 5000),
       privacy: b.privacy, aiGenerated: Boolean(b.aiGenerated),
       ...(acc.get("platform") === "reddit" ? { subreddit: String(b.subreddit).trim(), linkUrl: b.linkUrl ? String(b.linkUrl) : "" } : {}),
+      ...(thumbnailFileId && acc.get("platform") === "youtube" ? { thumbnailFileId } : {}),
       scheduledAt: when + offset, status: "scheduled", attempts: 0, createdBy: user.uid, createdAt: Date.now(),
     });
     created.push(ref.id);

@@ -63,13 +63,27 @@ async function runPost(post: Post) {
       if (hit) siblingUrl = `https://youtu.be/${hit.get("platformPostId")}`;
     }
     const stream = needsVideo ? await downloadStream(video.driveFileId) : undefined;
-    const { platformPostId } = await publisher.publish({
-      account, post, video: stream, mimeType: video.mimeType, videoSize: video.sizeBytes, siblingUrl,
+    let thumbnail: { body: Readable; mimeType: string } | undefined;
+    let thumbError: string | undefined;
+    if (post.thumbnailFileId) {
+      try {
+        const t = await db().collection("thumbnails").doc(post.thumbnailFileId).get();
+        thumbnail = { body: await downloadStream(post.thumbnailFileId), mimeType: t.get("mimeType") ?? "image/jpeg" };
+      } catch (e: any) {
+        thumbError = `could not read the thumbnail: ${e.message}`;     // publish the video anyway
+      }
+    }
+    const { platformPostId, thumbnailError = thumbError } = await publisher.publish({
+      account, post, video: stream, mimeType: video.mimeType, videoSize: video.sizeBytes, siblingUrl, thumbnail,
     });
 
     const now = Date.now();
     await ref.update({ status: "published", platformPostId, publishedAt: now, error: null });
     await usageRef.set({ videoId: video.id, accountId: account.id, postId: post.id, at: now });
+    if (thumbnailError) {
+      log(`thumbnail not set for ${post.id}: ${thumbnailError}`);
+      await ref.update({ thumbnailError });
+    }
 
     // 4) Uploading publishers consume the video: mark it used and move it to the Used folder.
     if (needsVideo) {

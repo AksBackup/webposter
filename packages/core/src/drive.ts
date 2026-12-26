@@ -68,6 +68,16 @@ export async function downloadStream(fileId: string): Promise<Readable> {
   return res.data as unknown as Readable;
 }
 
+/** Streams a file (optionally one byte range of it), for in-browser video preview and seeking. */
+export async function downloadRange(fileId: string, range?: string) {
+  const res = await (await drive()).files.get(
+    { fileId, alt: "media", supportsAllDrives: true },
+    { responseType: "stream", headers: range ? { Range: range } : {} },
+  );
+  const headers = res.headers as unknown as Record<string, string | undefined>;
+  return { body: res.data as unknown as Readable, status: res.status, contentLength: headers["content-length"], contentRange: headers["content-range"] };
+}
+
 export async function deleteFile(fileId: string) {
   await (await drive()).files.delete({ fileId, supportsAllDrives: true });
 }
