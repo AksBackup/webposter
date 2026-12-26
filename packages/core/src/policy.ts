@@ -4,7 +4,7 @@ import { db } from "./firebase";
 /**
  * Conservative defaults, kept BELOW the platforms' hard limits so accounts stay healthy.
  * Hard limits to remember:
- *  - YouTube Data API: ~10,000 quota units/day per project, an upload costs ~1,600 (about 6 uploads/day per project)
+ *  - YouTube Data API: uploads have their own daily quota per project (100 by default since June 2026). Check yours in Google Cloud Console.
  *  - Instagram API publishing: about 50 posts / 24h per account
  *  - Reddit: self-promotion is policed by each subreddit and by Reddit spam filters; keep volume low
  *  - Edit these after you check each platform's current docs.
@@ -17,8 +17,13 @@ export const DEFAULTS: Record<Platform, { dailyCap: number; minGapMinutes: numbe
   reddit:    { dailyCap: 2,  minGapMinutes: 240 },
 };
 
-/** Project-wide YouTube budget guard (all channels share one API quota). */
+/** Project-wide YouTube budget guard (all channels share one API quota). Override with the YOUTUBE_PROJECT_DAILY_UPLOADS environment variable. */
 export const YOUTUBE_PROJECT_DAILY_UPLOADS = 5;
+
+function youtubeDailyUploads() {
+  const n = Number(process.env.YOUTUBE_PROJECT_DAILY_UPLOADS);
+  return Number.isInteger(n) && n > 0 ? n : YOUTUBE_PROJECT_DAILY_UPLOADS;
+}
 
 export async function canPostNow(account: Account, now = Date.now()): Promise<{ ok: true } | { ok: false; retryAt: number; reason: string }> {
   const dayAgo = now - 24 * 3600 * 1000;
@@ -37,7 +42,7 @@ export async function canPostNow(account: Account, now = Date.now()): Promise<{ 
   }
   if (account.platform === "youtube") {
     const all = await db().collection("posts").where("platform", "==", "youtube").where("publishedAt", ">=", dayAgo).get();
-    if (all.size >= YOUTUBE_PROJECT_DAILY_UPLOADS) {
+    if (all.size >= youtubeDailyUploads()) {
       return { ok: false, retryAt: now + 3600_000, reason: "YouTube project quota budget reached" };
     }
   }

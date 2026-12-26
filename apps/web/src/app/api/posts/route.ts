@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@sp/core";
 import { requireUser, isErr } from "@/lib/server-auth";
+import { withLinks } from "@/lib/post-links";
 
 export async function GET(req: NextRequest) {
   const user = await requireUser(req); if (isErr(user)) return user;
   const snap = await db().collection("posts").orderBy("scheduledAt", "desc").limit(200).get();
-  return NextResponse.json({ posts: snap.docs.map((d) => ({ id: d.id, ...d.data() })) });
+  return NextResponse.json({ posts: await withLinks(snap.docs.map((d) => ({ id: d.id, ...d.data() }))) });
 }
 
 /** Schedule one video to one or more accounts. Body: { videoId, accountIds[], title, caption, privacy, aiGenerated, scheduledAt } */

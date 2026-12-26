@@ -47,6 +47,13 @@ const token = (a: Account) => {
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Public address of a published Reel. Instagram and Facebook do not allow building it from the id alone. */
+export async function metaPermalink(account: Account, id: string): Promise<string | undefined> {
+  if (account.platform === "instagram") return (await graph(`/${id}`, token(account), { fields: "permalink" }, "GET")).permalink;
+  const path: string | undefined = (await graph(`/${id}`, token(account), { fields: "permalink_url" }, "GET")).permalink_url;
+  return path ? new URL(path, "https://www.facebook.com").href : undefined;
+}
+
 export const instagram: Publisher = {
   /** Publishes a Reel. Needs an Instagram Business/Creator account linked to a Facebook Page. */
   async publish({ account, post, video }) {

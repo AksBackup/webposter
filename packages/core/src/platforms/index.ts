@@ -7,5 +7,5 @@ import { x } from "./x";
 
 export const publishers: Record<Platform, Publisher> = { youtube, instagram, facebook, x, reddit };
 export type { Publisher, PublishInput } from "./types";
-export { GRAPH } from "./meta";
+export { GRAPH, metaPermalink } from "./meta";
 export { x as xPublisher, X_SCOPES, xConfigured, makePkce, xToken } from "./x";

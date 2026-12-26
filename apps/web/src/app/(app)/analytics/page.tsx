@@ -158,5 +158,25 @@ export default function Analytics() {
         ))}
       </div>
     )}
+    <h3>Hashtags</h3>
+    {!data.hashtags?.length ? <div className="empty">No hashtags yet. Add them to a title or caption and they show up here after the post is published.</div>
+    : view === "table" ? (
+      <table><thead><tr><th>Hashtag</th><th>Posts</th><th>Views</th><th>Avg views per post</th><th>Engagement %</th></tr></thead><tbody>
+        {data.hashtags.map((h: any) => <tr key={h.tag}><td>#{h.tag}</td><td>{h.posts}</td><td>{h.views.toLocaleString()}</td><td>{h.avgViews.toLocaleString()}</td><td>{h.engagement}</td></tr>)}
+      </tbody></table>
+    ) : (
+      <div className="card">
+        {data.hashtags.map((h: any) => (
+          <div className="top-row" key={h.tag}>
+            <span className="top-name" title={`#${h.tag}`}>#{h.tag}</span>
+            <div>
+              <Meter value={h.avgViews} max={data.hashtags[0].avgViews} />
+              <p className="note">{h.avgViews.toLocaleString()} avg views • {h.posts} post{h.posts === 1 ? "" : "s"} • {h.engagement}% engagement</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+    {data.hashtags?.length > 0 && <p className="note">Ranked by average views of the posts that used each tag. A tag used on only one or two posts says little yet.</p>}
   </div>);
 }

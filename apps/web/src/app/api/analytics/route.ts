@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@sp/core";
 import { requireUser, isErr } from "@/lib/server-auth";
+import { tagStats } from "@/lib/hashtags";
 
 export async function GET(req: NextRequest) {
   const user = await requireUser(req); if (isErr(user)) return user;
@@ -15,7 +16,8 @@ export async function GET(req: NextRequest) {
   const posts = onlyPlatform ? inRange.filter((p) => p.platform === onlyPlatform) : inRange;
   const allViews = inRange.reduce((n, p) => n + (p.metrics?.views ?? 0), 0);
   const titles = new Map<string, string>();
-  posts.forEach((p) => titles.set(p.videoId, p.title));
+  // newest publish wins if the same video went out under several titles
+  [...posts].sort((a, b) => (a.publishedAt ?? 0) - (b.publishedAt ?? 0)).forEach((p) => { if (p.title) titles.set(p.videoId, p.title); });
 
   const platform: Record<string, { posts: number; views: number; likes: number; comments: number }> = {};
   const video: Record<string, { videoId: string; posts: number; views: number; likes: number; comments: number }> = {};
@@ -33,6 +35,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     availablePlatforms: [...new Set(all.map((p) => p.platform))].sort(),
     allViews,
+    hashtags: tagStats(posts).slice(0, 20),
     // one point per published post, so the page can chart views by publish date
     points: posts.map((p) => ({ platform: p.platform, at: p.publishedAt ?? p.scheduledAt, views: p.metrics?.views ?? 0 })),
     platforms: Object.entries(platform).map(([name, s]) => ({
@@ -40,6 +43,6 @@ export async function GET(req: NextRequest) {
       engagement: s.views ? +(((s.likes + s.comments) / s.views) * 100).toFixed(2) : 0,
     })),
     topVideos: Object.values(video).sort((a, b) => b.views - a.views).slice(0, 10)
-      .map((v) => ({ ...v, name: names.get(v.videoId) ?? titles.get(v.videoId) ?? v.videoId })),
+      .map((v) => ({ ...v, name: titles.get(v.videoId) ?? names.get(v.videoId) ?? v.videoId })),
   });
 }

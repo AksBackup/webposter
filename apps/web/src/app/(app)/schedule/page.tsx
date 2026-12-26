@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, auth } from "@/lib/firebase-client";
 import { PlatformIcon, platformName } from "@/lib/platform-icons";
 import VideoPreview from "./video-preview";
+import { HashtagInput, HashtagBank, type BankTag } from "./hashtags";
 
 export default function Schedule() {
   const [videos, setVideos] = useState<any[]>([]); const [accounts, setAccounts] = useState<any[]>([]); const [posts, setPosts] = useState<any[]>([]);
@@ -14,6 +15,11 @@ export default function Schedule() {
   const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
   const [thumb, setThumb] = useState<File | null>(null); const [thumbUrl, setThumbUrl] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [bank, setBank] = useState<BankTag[]>([]);
+  // loaded on its own, so a hashtag problem never blocks scheduling
+  const loadBank = useCallback(() => { api("/api/hashtags").then((r) => setBank(r.tags ?? [])).catch(() => {}); }, []);
+  useEffect(() => { loadBank(); }, [loadBank]);
 
   useEffect(() => {
     if (!thumb) { setThumbUrl(""); return; }
@@ -53,6 +59,9 @@ export default function Schedule() {
   }
   const retry = async (id: string) => { await api(`/api/posts/${id}`, { method: "PATCH" }); load(); };
   const cancel = async (id: string) => { await api(`/api/posts/${id}`, { method: "DELETE" }); load(); };
+  const copyLink = async (id: string, url: string) => {
+    try { await navigator.clipboard.writeText(url); setCopied(id); } catch { setErr("Could not copy. Open the post and copy its address."); }
+  };
   const hasReddit = accounts.some((a) => picked.includes(a.id) && a.platform === "reddit");
   const hasYoutube = accounts.some((a) => picked.includes(a.id) && a.platform === "youtube");
   const platforms = ["youtube", "instagram", "facebook", "x", "reddit"].filter((p) => accounts.some((a) => a.platform === p));
@@ -87,8 +96,9 @@ export default function Schedule() {
         <label>Link to share (optional)</label><input placeholder="Blank: uses the YouTube link of this video if posted, else a text post" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
         <p className="sub" style={{ margin: "8px 0 0" }}>Reddit posts are link or text posts. Read the subreddit's rules on self-promotion first.</p>
       </div>)}
-      <label>Title</label><input required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
-      <label>Caption</label><textarea rows={3} value={caption} onChange={(e) => setCaption(e.target.value)} />
+      <label>Title</label><HashtagInput required maxLength={100} value={title} onChange={setTitle} bank={bank} />
+      <label>Caption</label><HashtagInput multiline value={caption} onChange={setCaption} bank={bank} />
+      <HashtagBank bank={bank} text={`${title} ${caption}`} onUse={(tag) => setCaption((c) => `${c}${c && !/\s$/.test(c) ? " " : ""}#${tag} `)} onChanged={loadBank} />
       <div className="row">
         <div><label>Visibility</label><select value={privacy} onChange={(e) => setPrivacy(e.target.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></div>
         <div><label>Publish at</label><input required type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></div>
@@ -103,9 +113,13 @@ export default function Schedule() {
 
     <h2 style={{ fontSize: 18 }}>Queue and history</h2>
     {posts.length === 0 ? <div className="empty">Nothing scheduled yet.</div> : (
-      <table><thead><tr><th>Title</th><th>Platform</th><th>When</th><th>Status</th><th></th></tr></thead><tbody>
+      <table><thead><tr><th>Title</th><th>Platform</th><th>When</th><th>Status</th><th>Link</th><th></th></tr></thead><tbody>
         {posts.map((p) => (<tr key={p.id}><td>{p.title}</td><td>{p.platform}</td><td>{new Date(p.publishedAt ?? p.scheduledAt).toLocaleString()}</td>
           <td><span className={`tag ${p.status}`}>{p.status}</span>{p.error && <div className="sub" style={{ margin: 0 }}>{p.error}</div>}{p.thumbnailError && <div className="sub" style={{ margin: 0 }}>Thumbnail not set: {p.thumbnailError}</div>}</td>
+          <td>{p.url ? (<span className="row">
+            <a className="post-link" href={p.url} target="_blank" rel="noopener noreferrer">View post ↗</a>
+            <button type="button" className="btn" onClick={() => copyLink(p.id, p.url)}>{copied === p.id ? "Copied" : "Copy"}</button>
+          </span>) : "—"}</td>
           <td>{p.status === "scheduled" && <button className="btn" onClick={() => cancel(p.id)}>Cancel</button>}{p.status === "failed" && <button className="btn" onClick={() => retry(p.id)}>Retry</button>}</td></tr>))}
       </tbody></table>)}
   </div>);
