@@ -120,3 +120,31 @@ td .row { flex-wrap: nowrap; }
 .chip button:disabled { color: var(--accent); cursor: default; }
 .chip button + button { color: var(--muted); border-left: 1px solid var(--line); }
 .tag-add { display: flex; gap: 8px; margin: 8px 0; }
+
+/* ---- Grouped history and library preview ---- */
+.history { margin-top: 24px; }
+.history-head, .day-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.history-head h2 { font-size: 18px; margin: 0; }
+.day-head h3 { font-size: 15px; margin: 18px 0 8px; }
+.day-head span { font-size: 13px; color: var(--muted); }
+.group { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+.group-head { width: 100%; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 14px 18px; }
+.group-video { width: 110px; height: 56px; flex: none; border-radius: 6px; background: #273142; color: #fff; display: flex; align-items: center; justify-content: center; padding: 4px 6px; font-size: 11px; text-align: center; overflow: hidden; }
+.group-video span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.group-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.group-caption { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.group-text small { font-size: 12px; color: var(--muted); }
+.group-where { font-size: 13px; }
+.group-body { border-top: 1px solid var(--line); padding: 4px 18px 12px; }
+.group-body h4 { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; font-size: 13px; color: var(--muted); }
+.post-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.post-account { flex: 1 1 160px; min-width: 0; }
+.post-time { width: 76px; font-size: 13px; color: var(--muted); }
+.post-status { width: 90px; }
+.post-actions { display: flex; gap: 10px; align-items: center; justify-content: flex-end; min-width: 170px; }
+.post-error { flex: 1 0 100%; font-size: 13px; color: #a5301f; padding-bottom: 8px; overflow-wrap: anywhere; }
+.load-more { display: block; margin: 8px auto 0; }
+.sched.library { margin-top: 0; }
+.library table { min-width: 0; }
+.video-name { overflow-wrap: anywhere; }
+tr.picked td { background: #e6f2f0; }

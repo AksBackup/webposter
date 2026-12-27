@@ -5,7 +5,9 @@ import { withLinks } from "@/lib/post-links";
 
 export async function GET(req: NextRequest) {
   const user = await requireUser(req); if (isErr(user)) return user;
-  const snap = await db().collection("posts").orderBy("scheduledAt", "desc").limit(200).get();
+  // ?limit= lets "Load more" reach older history; 200 as before when not given
+  const limit = Math.min(Math.max(Number(req.nextUrl.searchParams.get("limit")) || 200, 1), 2000);
+  const snap = await db().collection("posts").orderBy("scheduledAt", "desc").limit(limit).get();
   return NextResponse.json({ posts: await withLinks(snap.docs.map((d) => ({ id: d.id, ...d.data() }))) });
 }
 

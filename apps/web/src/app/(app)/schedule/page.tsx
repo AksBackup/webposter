@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, auth } from "@/lib/firebase-client";
 import { PlatformIcon, platformName } from "@/lib/platform-icons";
 import VideoPreview from "./video-preview";
+import History from "./history";
 import { HashtagInput, HashtagBank, type BankTag } from "./hashtags";
 
 export default function Schedule() {
@@ -16,6 +17,8 @@ export default function Schedule() {
   const [thumb, setThumb] = useState<File | null>(null); const [thumbUrl, setThumbUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState("");
+  const [limit, setLimit] = useState(200);
+  const [usedVideos, setUsedVideos] = useState<any[]>([]); const [allAccounts, setAllAccounts] = useState<any[]>([]);
   const [bank, setBank] = useState<BankTag[]>([]);
   // loaded on its own, so a hashtag problem never blocks scheduling
   const loadBank = useCallback(() => { api("/api/hashtags").then((r) => setBank(r.tags ?? [])).catch(() => {}); }, []);
@@ -42,9 +45,11 @@ export default function Schedule() {
   }
 
   const load = useCallback(async () => {
-    const [v, a, p] = await Promise.all([api("/api/library?status=library"), api("/api/accounts"), api("/api/posts")]);
+    const [v, a, p] = await Promise.all([api("/api/library?status=library"), api("/api/accounts"), api(`/api/posts?limit=${limit}`)]);
     setVideos(v.videos); setAccounts(a.accounts.filter((x: any) => x.status === "active")); setPosts(p.posts);
-  }, []);
+    setAllAccounts(a.accounts);
+    api("/api/library?status=used").then((u) => setUsedVideos(u.videos)).catch(() => {});   // only for names in the history
+  }, [limit]);
   useEffect(() => { load().catch((e) => setErr(e.message)); }, [load]);
 
   async function submit(e: React.FormEvent) {
@@ -111,16 +116,8 @@ export default function Schedule() {
     <VideoPreview video={videos.find((v) => v.id === videoId)} />
     </div>
 
-    <h2 style={{ fontSize: 18 }}>Queue and history</h2>
-    {posts.length === 0 ? <div className="empty">Nothing scheduled yet.</div> : (
-      <table><thead><tr><th>Title</th><th>Platform</th><th>When</th><th>Status</th><th>Link</th><th></th></tr></thead><tbody>
-        {posts.map((p) => (<tr key={p.id}><td>{p.title}</td><td>{p.platform}</td><td>{new Date(p.publishedAt ?? p.scheduledAt).toLocaleString()}</td>
-          <td><span className={`tag ${p.status}`}>{p.status}</span>{p.error && <div className="sub" style={{ margin: 0 }}>{p.error}</div>}{p.thumbnailError && <div className="sub" style={{ margin: 0 }}>Thumbnail not set: {p.thumbnailError}</div>}</td>
-          <td>{p.url ? (<span className="row">
-            <a className="post-link" href={p.url} target="_blank" rel="noopener noreferrer">View post ↗</a>
-            <button type="button" className="btn" onClick={() => copyLink(p.id, p.url)}>{copied === p.id ? "Copied" : "Copy"}</button>
-          </span>) : "—"}</td>
-          <td>{p.status === "scheduled" && <button className="btn" onClick={() => cancel(p.id)}>Cancel</button>}{p.status === "failed" && <button className="btn" onClick={() => retry(p.id)}>Retry</button>}</td></tr>))}
-      </tbody></table>)}
+    <History posts={posts} accounts={allAccounts} videos={[...videos, ...usedVideos]} copied={copied}
+      hasOlder={posts.length >= limit && limit < 2000} onLoadOlder={() => setLimit((n) => n + 200)}
+      onRetry={retry} onCancel={cancel} onCopy={copyLink} />
   </div>);
 }
