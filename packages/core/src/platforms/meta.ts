@@ -29,7 +29,11 @@ async function resumableUpload(uploadUrl: string, token: string, input: { video:
   try {
     const res = await fetch(uploadUrl, {
       method: "POST",
-      headers: { Authorization: `OAuth ${token}`, offset: "0", file_size: String(tmp.size) },
+      headers: {
+        Authorization: `OAuth ${token}`, offset: "0", file_size: String(tmp.size),
+        // Meta rejects a streamed body unless both lengths are given
+        "Content-Length": String(tmp.size), "X-Entity-Length": String(tmp.size),
+      },
       body: Readable.toWeb(tmp.stream()) as any,
       // @ts-expect-error Node's fetch needs this for streamed bodies
       duplex: "half",
