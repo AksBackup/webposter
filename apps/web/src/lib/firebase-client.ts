@@ -1,6 +1,6 @@
 "use client";
 import { initializeApp, getApps } from "firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, type User, type Auth } from "firebase/auth";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, type User, type Auth } from "firebase/auth";
 import type { FirebaseWebConfig } from "./firebase-config";
 
 declare global { interface Window { __FIREBASE_CONFIG__?: FirebaseWebConfig } }
@@ -13,6 +13,9 @@ function createAuth(): Auth {
 export const auth: Auth = typeof window === "undefined" ? (undefined as unknown as Auth) : createAuth();
 export const loginWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
 export const logout = () => signOut(auth);
+export const loginWithEmail = (email: string, password: string) => signInWithEmailAndPassword(auth, email, password);
+export const resetPassword = (email: string) => sendPasswordResetEmail(auth, email);
+export const verifyEmail = (user: User) => sendEmailVerification(user);
 export const watchUser = (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb);
 
 /** fetch() that attaches the current user's ID token. */
